@@ -623,11 +623,21 @@ async def analyze_with_claude_context(input_params: AnalyzeWithClaudeInput) -> A
         
         # Perform the analysis
         activity.logger.info("Calling Gemini API for analysis")
+        # Ensure config_overrides is a dict and force gemini-2.5-flash
+        if config_overrides:
+            config_dict = config_overrides if isinstance(config_overrides, dict) else config_overrides.model_dump() if hasattr(config_overrides, 'model_dump') else {}
+            # Force gemini-2.5-flash - remove any claude_model or other model overrides
+            config_dict["gemini_model"] = "gemini-2.5-flash"
+            if "claude_model" in config_dict:
+                del config_dict["claude_model"]
+        else:
+            config_dict = {"gemini_model": "gemini-2.5-flash"}
+        
         result = gemini_analyzer.analyze_with_context(
             prompt_content, 
             repo_structure, 
             context_to_use,
-            config_overrides=config_overrides
+            config_overrides=config_dict
         )
         
         activity.logger.info(f"Gemini analysis completed successfully ({len(result)} characters)")

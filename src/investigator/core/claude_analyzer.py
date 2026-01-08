@@ -13,6 +13,17 @@ To restore Claude support:
 Claude API integration for the Claude Investigator.
 """
 
+# Stub class to prevent ImportError - raises error if accidentally used
+class ClaudeAnalyzer:
+    """DISABLED: ClaudeAnalyzer has been replaced with GeminiAnalyzer."""
+    def __init__(self, *args, **kwargs):
+        raise ImportError(
+            "ClaudeAnalyzer has been disabled. Use GeminiAnalyzer instead. "
+            "Import: from investigator.core.gemini_analyzer import GeminiAnalyzer"
+        )
+
+# Original code preserved below for potential rollback:
+
 # from anthropic import Anthropic
 # from typing import Optional
 # from .config import Config

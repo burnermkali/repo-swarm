@@ -91,13 +91,17 @@ class GeminiAnalyzer:
         self.logger.debug(f"Prompt preview (first 1000 chars): {prompt[:1000]}...")
         
         try:
-            # Use config overrides or defaults - ONLY use gemini-2.5-flash, no fallbacks
-            gemini_model = config_overrides.get("gemini_model") or Config.GEMINI_MODEL
-            # Ensure we're using gemini-2.5-flash - override any other model names
-            if gemini_model != "gemini-2.5-flash":
-                self.logger.warning(f"Model override requested: {gemini_model}, but forcing gemini-2.5-flash")
-                gemini_model = "gemini-2.5-flash"
+            # Ensure config_overrides is a dict
+            if not isinstance(config_overrides, dict):
+                config_overrides = {}
+            
+            # ONLY use gemini-2.5-flash - no fallbacks, no other models
+            gemini_model = "gemini-2.5-flash"
             max_tokens = config_overrides.get("max_tokens") or Config.MAX_TOKENS
+            
+            # Log that we're forcing gemini-2.5-flash
+            if config_overrides.get("gemini_model") and config_overrides.get("gemini_model") != "gemini-2.5-flash":
+                self.logger.warning(f"Model override requested: {config_overrides.get('gemini_model')}, but forcing gemini-2.5-flash")
             
             self.logger.info("Sending analysis request to Gemini API")
             self.logger.debug(f"Using model: {gemini_model}, max_tokens: {max_tokens}")
