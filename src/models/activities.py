@@ -181,25 +181,22 @@ class PromptContextDict(BaseModel):
 
 class GeminiConfigOverrides(BaseModel):
     """Configuration overrides for Gemini API calls."""
-    gemini_model: Optional[str] = Field(None, description="Gemini model to use (e.g., gemini-1.5-pro)")
-    # Support claude_model for backward compatibility (will be mapped to gemini_model)
-    claude_model: Optional[str] = Field(None, description="DEPRECATED: Use gemini_model instead. Kept for backward compatibility.")
+    gemini_model: Optional[str] = Field(default="gemini-2.5-flash", description="Gemini model to use (default: gemini-2.5-flash)")
+    # DISABLED: claude_model support removed - only use gemini-2.5-flash
+    # claude_model: Optional[str] = Field(None, description="DEPRECATED: Use gemini_model instead. Kept for backward compatibility.")
     max_tokens: Optional[int] = Field(None, ge=1, le=200000, description="Maximum tokens for Gemini response")
     temperature: Optional[float] = Field(None, ge=0.0, le=1.0, description="Temperature for Gemini response")
     
     @validator('gemini_model')
     def validate_gemini_model(cls, v):
-        """Ensure Gemini model is valid if provided."""
-        if v is not None and (not v or not v.strip()):
-            raise ValueError("Gemini model must not be empty if provided")
-        return v.strip() if v else v
-    
-    @validator('claude_model')
-    def validate_claude_model(cls, v):
-        """Ensure Claude model is valid if provided (for backward compatibility)."""
-        if v is not None and (not v or not v.strip()):
-            raise ValueError("Claude model must not be empty if provided")
-        return v.strip() if v else v
+        """Ensure Gemini model is valid if provided, default to gemini-2.5-flash."""
+        if v is None:
+            return "gemini-2.5-flash"
+        v = v.strip() if v else "gemini-2.5-flash"
+        # Force gemini-2.5-flash - no other models allowed
+        if v != "gemini-2.5-flash":
+            return "gemini-2.5-flash"
+        return v
 
 
 # DISABLED: AnalyzeWithClaudeInput commented out but kept for backward compatibility

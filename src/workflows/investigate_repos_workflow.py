@@ -56,13 +56,22 @@ class InvestigateReposWorkflow:
             force_first_run = request.force
             
             # Extract and validate config overrides
-            if request.claude_model:
-                try:
-                    config_overrides.claude_model = WorkflowConfig.validate_claude_model(request.claude_model)
-                    logger.info(f"🔧 Claude model override: {config_overrides.claude_model}")
-                except ValueError as e:
-                    logger.error(f"Invalid claude_model in request: {e}")
-                    raise
+            # DISABLED: claude_model removed - only use gemini-2.5-flash
+            # if request.claude_model:
+            #     try:
+            #         config_overrides.claude_model = WorkflowConfig.validate_claude_model(request.claude_model)
+            #         logger.info(f"🔧 Claude model override: {config_overrides.claude_model}")
+            #     except ValueError as e:
+            #         logger.error(f"Invalid claude_model in request: {e}")
+            #         raise
+            
+            # Force gemini-2.5-flash - no other models allowed
+            if request.gemini_model:
+                config_overrides.gemini_model = "gemini-2.5-flash"  # Force gemini-2.5-flash
+                logger.info(f"🔧 Using Gemini model: gemini-2.5-flash (override ignored)")
+            else:
+                config_overrides.gemini_model = "gemini-2.5-flash"  # Default to gemini-2.5-flash
+                logger.info(f"🔧 Using default Gemini model: gemini-2.5-flash")
             
             if request.max_tokens:
                 try:
@@ -118,7 +127,8 @@ class InvestigateReposWorkflow:
         # Prepare the request for the next iteration
         next_request = InvestigateReposRequest(
             force=False,  # Never force after the first iteration
-            claude_model=config_overrides.claude_model,
+            # claude_model=config_overrides.claude_model,  # DISABLED: Removed
+            gemini_model="gemini-2.5-flash",  # Always use gemini-2.5-flash
             max_tokens=config_overrides.max_tokens,
             sleep_hours=config_overrides.sleep_hours,
             chunk_size=config_overrides.chunk_size,

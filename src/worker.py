@@ -23,13 +23,24 @@ def validate_environment():
         errors.append(f"Cannot import Config: {e}")
         return errors, warnings
 
+    # DISABLED: Claude validation removed - only use Gemini
     # Validate Claude configuration
+    # try:
+    #     claude_model = os.getenv('CLAUDE_MODEL', Config.CLAUDE_MODEL)
+    #     Config.validate_claude_model(claude_model)
+    #     logger.info(f"  ✓ Claude model: {claude_model}")
+    # except ValueError as e:
+    #     errors.append(f"Invalid Claude model: {e}")
+    
+    # Validate Gemini configuration - only gemini-2.5-flash is supported
     try:
-        claude_model = os.getenv('CLAUDE_MODEL', Config.CLAUDE_MODEL)
-        Config.validate_claude_model(claude_model)
-        logger.info(f"  ✓ Claude model: {claude_model}")
-    except ValueError as e:
-        errors.append(f"Invalid Claude model: {e}")
+        gemini_model = os.getenv('GEMINI_MODEL', Config.GEMINI_MODEL)
+        if gemini_model != "gemini-2.5-flash":
+            logger.warning(f"  ⚠️  Gemini model override requested: {gemini_model}, but forcing gemini-2.5-flash")
+            gemini_model = "gemini-2.5-flash"
+        logger.info(f"  ✓ Gemini model: {gemini_model}")
+    except Exception as e:
+        errors.append(f"Invalid Gemini model: {e}")
 
     try:
         max_tokens = int(os.getenv('MAX_TOKENS', Config.MAX_TOKENS))

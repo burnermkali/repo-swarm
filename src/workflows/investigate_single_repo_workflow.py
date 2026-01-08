@@ -361,9 +361,20 @@ class InvestigateSingleRepoWorkflow:
             #     config_overrides=ClaudeConfigOverrides(**config_overrides.model_dump()) if config_overrides else None,
             #     latest_commit=latest_commit
             # )
+            # Ensure we only use gemini-2.5-flash - override any claude_model or other model settings
+            if config_overrides:
+                config_dict = config_overrides.model_dump()
+                # Force gemini-2.5-flash, remove any claude_model or other model overrides
+                config_dict["gemini_model"] = "gemini-2.5-flash"
+                if "claude_model" in config_dict:
+                    del config_dict["claude_model"]
+                gemini_config = GeminiConfigOverrides(**config_dict)
+            else:
+                gemini_config = GeminiConfigOverrides(gemini_model="gemini-2.5-flash")
+            
             gemini_input = AnalyzeWithClaudeInput(  # Name kept for backward compatibility, but uses Gemini internally
                 context_dict=PromptContextDict(**updated_context),
-                config_overrides=GeminiConfigOverrides(**config_overrides.model_dump()) if config_overrides else None,
+                config_overrides=gemini_config,
                 latest_commit=latest_commit
             )
             
