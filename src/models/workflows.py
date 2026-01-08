@@ -12,16 +12,25 @@ from datetime import datetime
 
 class ConfigOverrides(BaseModel):
     """Configuration overrides for workflows."""
-    claude_model: Optional[str] = Field(None, description="Claude model to use (e.g., claude-3-sonnet-20240229)")
-    max_tokens: Optional[int] = Field(None, ge=1, le=200000, description="Maximum tokens for Claude response")
-    temperature: Optional[float] = Field(None, ge=0.0, le=1.0, description="Temperature for Claude response")
+    # claude_model: Optional[str] = Field(None, description="Claude model to use (e.g., claude-3-sonnet-20240229)")  # DISABLED: Commented out in favor of gemini_model
+    gemini_model: Optional[str] = Field(None, description="Gemini model to use (e.g., gemini-1.5-pro)")
+    claude_model: Optional[str] = Field(None, description="DEPRECATED: Use gemini_model instead. Kept for backward compatibility.")
+    max_tokens: Optional[int] = Field(None, ge=1, le=200000, description="Maximum tokens for Gemini response")
+    temperature: Optional[float] = Field(None, ge=0.0, le=1.0, description="Temperature for Gemini response")
     sleep_hours: Optional[float] = Field(None, ge=0.1, le=168.0, description="Hours to sleep between executions")
     chunk_size: Optional[int] = Field(None, ge=1, le=100, description="Number of repos to process in parallel")
     force_section: Optional[str] = Field(None, description="Force re-execution of specific section (prompt name)")
     
+    @validator('gemini_model')
+    def validate_gemini_model(cls, v):
+        """Ensure Gemini model is valid if provided."""
+        if v is not None and (not v or not v.strip()):
+            raise ValueError("Gemini model must not be empty if provided")
+        return v.strip() if v else v
+    
     @validator('claude_model')
     def validate_claude_model(cls, v):
-        """Ensure Claude model is valid if provided."""
+        """Ensure Claude model is valid if provided (for backward compatibility)."""
         if v is not None and (not v or not v.strip()):
             raise ValueError("Claude model must not be empty if provided")
         return v.strip() if v else v
@@ -202,15 +211,24 @@ class InvestigationResult(BaseModel):
 class InvestigateReposRequest(BaseModel):
     """Input parameters for multi-repository investigation workflow."""
     force: bool = Field(default=False, description="Force investigation of all repos ignoring cache")
-    claude_model: Optional[str] = Field(None, description="Override the Claude model to use")
+    # claude_model: Optional[str] = Field(None, description="Override the Claude model to use")  # DISABLED: Commented out in favor of gemini_model
+    gemini_model: Optional[str] = Field(None, description="Override the Gemini model to use")
+    claude_model: Optional[str] = Field(None, description="DEPRECATED: Use gemini_model instead. Kept for backward compatibility.")
     max_tokens: Optional[int] = Field(None, ge=1, le=200000, description="Override the max tokens")
     sleep_hours: Optional[float] = Field(None, ge=0.1, le=168.0, description="Hours to sleep between executions")
     chunk_size: Optional[int] = Field(None, ge=1, le=100, description="Number of repos to process in parallel")
     iteration_count: int = Field(default=0, ge=0, description="Current iteration number")
     
+    @validator('gemini_model')
+    def validate_gemini_model(cls, v):
+        """Ensure Gemini model is valid if provided."""
+        if v is not None and (not v or not v.strip()):
+            raise ValueError("Gemini model must not be empty if provided")
+        return v.strip() if v else v
+    
     @validator('claude_model')
     def validate_claude_model(cls, v):
-        """Ensure Claude model is valid if provided."""
+        """Ensure Claude model is valid if provided (for backward compatibility)."""
         if v is not None and (not v or not v.strip()):
             raise ValueError("Claude model must not be empty if provided")
         return v.strip() if v else v

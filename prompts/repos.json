@@ -115,6 +115,17 @@
       "url": "https://github.com/langchain-ai/langchainjs",
       "description": "LangChain for JavaScript - LLM application framework",
       "type": "libraries"
+    },
+    "_comment_custom": "=== Custom Repositories ===",
+    "cybota-playwright": {
+      "url": "https://github.com/burnermkali/cybota_playwright",
+      "description": "Playwright test automation framework for QA",
+      "type": "libraries"
+    },
+    "ZPW": {
+      "url": "https://github.com/Kiz692/ZPW",
+      "description": "ZPW is Zimasa People Core",
+      "type": "libraries"
     }
   }
 }

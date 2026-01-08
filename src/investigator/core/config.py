@@ -1,5 +1,6 @@
 """
-Configuration constants for the Claude Investigator.
+Configuration constants for the Repository Investigator.
+NOTE: Now uses Gemini AI instead of Claude.
 """
 
 import os
@@ -8,21 +9,40 @@ import os
 class Config:
     """Configuration constants for the investigator."""
     
-    # Claude API settings
-    CLAUDE_MODEL = "claude-opus-4-5-20251101"
+    # DISABLED: Claude API settings commented out in favor of Gemini
+    # CLAUDE_MODEL = "claude-opus-4-5-20251101"
+    # MAX_TOKENS = 6000
+    # 
+    # # Valid Claude model names for validation (4.x models only)
+    # # See: https://platform.claude.com/docs/en/about-claude/models/overview
+    # VALID_CLAUDE_MODELS = [
+    #     # Claude 4.5 (current)
+    #     "claude-sonnet-4-5-20250929",
+    #     "claude-haiku-4-5-20251001",
+    #     "claude-opus-4-5-20251101",  # current default
+    #     "claude-opus-4-1-20250805",
+    #     # Claude 4.0 (legacy)
+    #     "claude-sonnet-4-20250514",
+    #     "claude-opus-4-20250514",
+    # ]
+    
+    # Gemini API settings
+    GEMINI_MODEL = "gemini-2.5-flash"
     MAX_TOKENS = 6000
     
-    # Valid Claude model names for validation (4.x models only)
-    # See: https://platform.claude.com/docs/en/about-claude/models/overview
-    VALID_CLAUDE_MODELS = [
-        # Claude 4.5 (current)
-        "claude-sonnet-4-5-20250929",
-        "claude-haiku-4-5-20251001",
-        "claude-opus-4-5-20251101",  # current default
-        "claude-opus-4-1-20250805",
-        # Claude 4.0 (legacy)
-        "claude-sonnet-4-20250514",
-        "claude-opus-4-20250514",
+    # Valid Gemini model names for validation
+    # See: https://ai.google.dev/models/gemini
+    VALID_GEMINI_MODELS = [
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-latest",
+        "gemini-2.5-pro",
+        "gemini-2.5-pro-latest",
+        "gemini-1.5-pro",
+        "gemini-1.5-pro-latest",
+        "gemini-1.5-flash",
+        "gemini-1.5-flash-latest",
+        "gemini-pro",
+        "gemini-pro-latest",
     ]
     
     # File settings
@@ -77,9 +97,28 @@ class Config:
     WORKFLOW_CHUNK_SIZE = 8  # Number of sub-workflows to run in parallel 
     WORKFLOW_SLEEP_HOURS = 6  # Hours to sleep between workflow executions
     
+    # DISABLED: validate_claude_model commented out in favor of validate_gemini_model
+    # @staticmethod
+    # def validate_claude_model(model_name: str) -> str:
+    #     """Validate and return claude model name.
+    #     
+    #     Args:
+    #         model_name: The model name to validate
+    #         
+    #     Returns:
+    #         The validated model name
+    #         
+    #     Raises:
+    #         ValueError: If model name is not in VALID_CLAUDE_MODELS
+    #     """
+    #     if model_name not in Config.VALID_CLAUDE_MODELS:
+    #         valid_models_str = ", ".join(Config.VALID_CLAUDE_MODELS)
+    #         raise ValueError(f"Invalid Claude model '{model_name}'. Valid models: {valid_models_str}")
+    #     return model_name
+    
     @staticmethod
-    def validate_claude_model(model_name: str) -> str:
-        """Validate and return claude model name.
+    def validate_gemini_model(model_name: str) -> str:
+        """Validate and return gemini model name.
         
         Args:
             model_name: The model name to validate
@@ -88,11 +127,11 @@ class Config:
             The validated model name
             
         Raises:
-            ValueError: If model name is not in VALID_CLAUDE_MODELS
+            ValueError: If model name is not in VALID_GEMINI_MODELS
         """
-        if model_name not in Config.VALID_CLAUDE_MODELS:
-            valid_models_str = ", ".join(Config.VALID_CLAUDE_MODELS)
-            raise ValueError(f"Invalid Claude model '{model_name}'. Valid models: {valid_models_str}")
+        if model_name not in Config.VALID_GEMINI_MODELS:
+            valid_models_str = ", ".join(Config.VALID_GEMINI_MODELS)
+            raise ValueError(f"Invalid Gemini model '{model_name}'. Valid models: {valid_models_str}")
         return model_name
     
     @staticmethod

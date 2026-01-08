@@ -30,9 +30,10 @@ from activities.investigation_cache_activities import (
 from activities.dynamodb_health_check_activity import check_dynamodb_health
 from investigator.core.analysis_results_collector import AnalysisResultsCollector
 from models import (
-    AnalyzeWithClaudeInput, 
+    AnalyzeWithClaudeInput,  # Name kept for backward compatibility, but uses Gemini internally
     PromptContextDict, 
-    ClaudeConfigOverrides, 
+    # ClaudeConfigOverrides,  # DISABLED: Commented out in favor of GeminiConfigOverrides
+    GeminiConfigOverrides,
     CacheCheckInput, 
     SaveMetadataInput,
     InvestigateSingleRepoRequest,
@@ -348,21 +349,30 @@ class InvestigateSingleRepoWorkflow:
             # Get updated context with data reference key
             updated_context = save_result["context"]
             
-            # Execute Claude analysis using PromptContext with prompt-level caching
-            logger.info(f"Calling Claude for step: {step_name}")
+            # Execute Gemini analysis using PromptContext with prompt-level caching
+            # NOTE: Function name kept for backward compatibility, but uses Gemini internally
+            logger.info(f"Calling Gemini AI for step: {step_name}")
             # Get latest_commit from workflow state (passed from parent)
             latest_commit = getattr(self, '_latest_commit', None)
             
             # Create Pydantic input model
-            claude_input = AnalyzeWithClaudeInput(
+            # claude_input = AnalyzeWithClaudeInput(  # DISABLED: Commented out in favor of gemini_input
+            #     context_dict=PromptContextDict(**updated_context),
+            #     config_overrides=ClaudeConfigOverrides(**config_overrides.model_dump()) if config_overrides else None,
+            #     latest_commit=latest_commit
+            # )
+            gemini_input = AnalyzeWithClaudeInput(  # Name kept for backward compatibility, but uses Gemini internally
                 context_dict=PromptContextDict(**updated_context),
-                config_overrides=ClaudeConfigOverrides(**config_overrides.model_dump()) if config_overrides else None,
+                config_overrides=GeminiConfigOverrides(**config_overrides.model_dump()) if config_overrides else None,
                 latest_commit=latest_commit
             )
             
-            claude_result = await workflow.execute_activity(
-                analyze_with_claude_context,
-                args=[claude_input],
+            # claude_result = await workflow.execute_activity(  # DISABLED: Commented out in favor of gemini_result
+            #     analyze_with_claude_context,
+            #     args=[claude_input],
+            gemini_result = await workflow.execute_activity(
+                analyze_with_claude_context,  # Function name kept for backward compatibility, but uses Gemini internally
+                args=[gemini_input],
                 start_to_close_timeout=timedelta(minutes=15),
                 retry_policy=RetryPolicy(
                     maximum_attempts=3,
@@ -372,16 +382,21 @@ class InvestigateSingleRepoWorkflow:
                 ),
             )
             
-            if claude_result.status != "success":
-                raise Exception(f"Claude analysis failed for step {step_name}")
+            # if claude_result.status != "success":  # DISABLED: Commented out in favor of gemini_result
+            #     raise Exception(f"Claude analysis failed for step {step_name}")
+            if gemini_result.status != "success":
+                raise Exception(f"Gemini analysis failed for step {step_name}")
             
             # Log if result was from cache
-            if claude_result.cached:
-                logger.info(f"✅ Used cached result for step {step_name}: {claude_result.cache_reason or 'Unknown reason'}")
+            # if claude_result.cached:  # DISABLED: Commented out in favor of gemini_result
+            #     logger.info(f"✅ Used cached result for step {step_name}: {claude_result.cache_reason or 'Unknown reason'}")
+            if gemini_result.cached:
+                logger.info(f"✅ Used cached result for step {step_name}: {gemini_result.cache_reason or 'Unknown reason'}")
                 cached_steps += 1
             
             # Get the result context with result key
-            result_context = claude_result.context.model_dump()
+            # result_context = claude_result.context.model_dump()  # DISABLED: Commented out in favor of gemini_result
+            result_context = gemini_result.context.model_dump()
             result_key = result_context["result_reference_key"]
             
             # Store result key for future context use
@@ -390,7 +405,8 @@ class InvestigateSingleRepoWorkflow:
                 "name": step_name,
                 "description": description,
                 "result_key": result_key,
-                "result_length": claude_result.result_length
+                # "result_length": claude_result.result_length  # DISABLED: Commented out in favor of gemini_result
+                "result_length": gemini_result.result_length
             })
             
             # Track the step in the results collector

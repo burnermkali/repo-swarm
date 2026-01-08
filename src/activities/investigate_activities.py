@@ -491,7 +491,8 @@ async def cleanup_temporary_analysis_data_activity(reference_key: str) -> dict:
 @activity.defn
 async def analyze_with_claude_context(input_params: AnalyzeWithClaudeInput) -> AnalyzeWithClaudeOutput:
     """
-    Activity to analyze repository content using Claude API with PromptContext.
+    Activity to analyze repository content using Gemini API with PromptContext.
+    NOTE: Function name kept for backward compatibility, but now uses Gemini instead of Claude.
     Includes prompt-level caching to avoid re-running the same analysis for unchanged commits.
     
     Args:
@@ -508,13 +509,14 @@ async def analyze_with_claude_context(input_params: AnalyzeWithClaudeInput) -> A
     repo_name = context_dict.get('repo_name')
     step_name = context_dict.get('step_name')
     
-    activity.logger.info(f"Starting Claude analysis for step: {step_name}")
+    activity.logger.info(f"Starting Gemini analysis for step: {step_name}")
     
     try:
         # Import here to avoid workflow sandbox issues
         sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         from utils.prompt_context import create_prompt_context_from_dict
-        from investigator.core.claude_analyzer import ClaudeAnalyzer
+        # from investigator.core.claude_analyzer import ClaudeAnalyzer  # DISABLED: Commented out in favor of GeminiAnalyzer
+        from investigator.core.gemini_analyzer import GeminiAnalyzer
         from investigator.core.config import Config
         from utils.dynamodb_client import get_dynamodb_client
         from activities.investigation_cache import InvestigationCache
@@ -605,28 +607,30 @@ async def analyze_with_claude_context(input_params: AnalyzeWithClaudeInput) -> A
         if not prompt_content or not repo_structure:
             raise Exception(f"Invalid data: missing prompt_content or repo_structure")
         
-        activity.logger.info(f"Successfully prepared data for Claude analysis")
+        activity.logger.info(f"Successfully prepared data for Gemini analysis")
         
-        # Create a logger for the ClaudeAnalyzer
+        # Create a logger for the GeminiAnalyzer
         logger = logging.getLogger(__name__)
         
-        # Initialize Claude analyzer
-        api_key = os.getenv('ANTHROPIC_API_KEY')
+        # Initialize Gemini analyzer
+        # Try GOOGLE_API_KEY first, then GEMINI_API_KEY, then fallback to ANTHROPIC_API_KEY for backward compatibility
+        api_key = os.getenv('GOOGLE_API_KEY') or os.getenv('GEMINI_API_KEY') or os.getenv('ANTHROPIC_API_KEY')
         if not api_key:
-            raise Exception("Claude API key not configured. Set ANTHROPIC_API_KEY environment variable.")
+            raise Exception("Google API key not configured. Set GOOGLE_API_KEY or GEMINI_API_KEY environment variable.")
             
-        claude_analyzer = ClaudeAnalyzer(api_key, logger)
+        # claude_analyzer = ClaudeAnalyzer(api_key, logger)  # DISABLED: Commented out in favor of GeminiAnalyzer
+        gemini_analyzer = GeminiAnalyzer(api_key, logger)
         
         # Perform the analysis
-        activity.logger.info("Calling Claude API for analysis")
-        result = claude_analyzer.analyze_with_context(
+        activity.logger.info("Calling Gemini API for analysis")
+        result = gemini_analyzer.analyze_with_context(
             prompt_content, 
             repo_structure, 
             context_to_use,
             config_overrides=config_overrides
         )
         
-        activity.logger.info(f"Claude analysis completed successfully ({len(result)} characters)")
+        activity.logger.info(f"Gemini analysis completed successfully ({len(result)} characters)")
         
         # Save the result as a cache entry (this is the ONLY save we need)
         result_key = None
@@ -689,8 +693,8 @@ async def analyze_with_claude_context(input_params: AnalyzeWithClaudeInput) -> A
         )
         
     except Exception as e:
-        activity.logger.error(f"Claude analysis failed: {str(e)}")
-        raise Exception(f"Failed to analyze with Claude: {str(e)}") from e
+        activity.logger.error(f"Gemini analysis failed: {str(e)}")
+        raise Exception(f"Failed to analyze with Gemini: {str(e)}") from e
 
 
 @activity.defn

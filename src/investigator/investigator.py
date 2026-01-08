@@ -15,10 +15,11 @@ try:
         Utils,
         GitRepositoryManager,
         RepositoryAnalyzer,
-        ClaudeAnalyzer,
+        # ClaudeAnalyzer,  # DISABLED: Commented out in favor of GeminiAnalyzer
         FileManager,
         RepositoryTypeDetector
     )
+    from .core.gemini_analyzer import GeminiAnalyzer
     from .activity_wrapper import ActivityWrapper
 except ImportError:
     # Fall back to absolute import (when run directly)
@@ -27,42 +28,46 @@ except ImportError:
         Utils,
         GitRepositoryManager,
         RepositoryAnalyzer,
-        ClaudeAnalyzer,
+        # ClaudeAnalyzer,  # DISABLED: Commented out in favor of GeminiAnalyzer
         FileManager,
         RepositoryTypeDetector
     )
+    from core.gemini_analyzer import GeminiAnalyzer
     from activity_wrapper import ActivityWrapper
 
 
 class ClaudeInvestigator:
     """
-    A repository investigator that uses Claude Code SDK to analyze repository structure.
+    A repository investigator that uses Gemini AI to analyze repository structure.
+    NOTE: Class name kept for backward compatibility, but now uses Gemini instead of Claude.
     """
     
     def __init__(self, api_key: Optional[str] = None, log_level: str = "INFO", 
                  workflow_context: Optional[Any] = None):
         """
-        Initialize the Claude investigator.
+        Initialize the investigator.
         
         Args:
-            api_key: Claude API key. If not provided, will try to get from environment variable ANTHROPIC_API_KEY
+            api_key: Google API key for Gemini. If not provided, will try to get from environment variable GOOGLE_API_KEY or GEMINI_API_KEY
             log_level: Logging level (DEBUG, INFO, WARNING, ERROR)
             workflow_context: Optional Temporal workflow context for activity execution
         """
         self._setup_logging(log_level)
         self.logger = logging.getLogger(__name__)
         
-        self.api_key = api_key or os.getenv('ANTHROPIC_API_KEY')
+        # Try GOOGLE_API_KEY first, then GEMINI_API_KEY, then fallback to ANTHROPIC_API_KEY for backward compatibility
+        self.api_key = api_key or os.getenv('GOOGLE_API_KEY') or os.getenv('GEMINI_API_KEY') or os.getenv('ANTHROPIC_API_KEY')
         if not self.api_key:
-            self.logger.error("Claude API key is required")
-            raise ValueError("Claude API key is required. Set ANTHROPIC_API_KEY environment variable or pass api_key parameter.")
+            self.logger.error("Google API key is required")
+            raise ValueError("Google API key is required. Set GOOGLE_API_KEY or GEMINI_API_KEY environment variable or pass api_key parameter.")
         
-        self.logger.info("Initializing Claude Investigator")
+        self.logger.info("Initializing Repository Investigator (using Gemini AI)")
         
         # Initialize components
         self.git_manager = GitRepositoryManager(self.logger)
         self.repo_analyzer = RepositoryAnalyzer(self.logger)
-        self.claude_analyzer = ClaudeAnalyzer(self.api_key, self.logger)
+        # self.claude_analyzer = ClaudeAnalyzer(self.api_key, self.logger)  # DISABLED: Commented out in favor of GeminiAnalyzer
+        self.gemini_analyzer = GeminiAnalyzer(self.api_key, self.logger)
         self.file_manager = FileManager(self.logger)
         self.type_detector = RepositoryTypeDetector(self.logger)
         
@@ -70,7 +75,7 @@ class ClaudeInvestigator:
         self.activity_wrapper = ActivityWrapper(workflow_context)
         
         self.temp_dir = None
-        self.logger.debug("Claude Investigator initialized successfully")
+        self.logger.debug("Repository Investigator initialized successfully")
     
     def _setup_logging(self, log_level: str):
         """Set up logging configuration."""
@@ -157,7 +162,7 @@ class ClaudeInvestigator:
     
     async def investigate_repository(self, repo_location: str, repo_type: Optional[str] = None) -> str:
         """
-        Investigate a repository by cloning it and analyzing its structure with Claude.
+        Investigate a repository by cloning it and analyzing its structure with Gemini AI.
         
         Args:
             repo_location: URL or path to the repository to investigate
@@ -277,8 +282,8 @@ class ClaudeInvestigator:
     
     def _build_exact_prompt(self, prompt_template: str, repo_structure: str, previous_context: str) -> str:
         """
-        Build the exact prompt that will be sent to Claude.
-        This replicates the logic from ClaudeAnalyzer.analyze_with_context()
+        Build the exact prompt that will be sent to Gemini.
+        This replicates the logic from GeminiAnalyzer.analyze_with_context()
         
         Args:
             prompt_template: The prompt template with placeholders
@@ -286,7 +291,7 @@ class ClaudeInvestigator:
             previous_context: Any previous context to include
             
         Returns:
-            The exact prompt string that will be sent to Claude
+            The exact prompt string that will be sent to Gemini
         """
         # Replace placeholders in the prompt
         prompt = prompt_template.replace("{repo_structure}", repo_structure)
@@ -341,10 +346,10 @@ class ClaudeInvestigator:
         # Run analysis
         self.logger.info(f"Running analysis for: {step_name}")
         try:
-            # Get the exact prompt that will be sent to Claude
+            # Get the exact prompt that will be sent to Gemini
             exact_prompt = self._build_exact_prompt(prompt_content, repo_structure, context_to_use)
             
-            # Save the exact prompt that's being sent to Claude
+            # Save the exact prompt that's being sent to Gemini
             prompt_path = self.file_manager.write_prompt_file(
                 self.temp_dir, 
                 step_name, 
@@ -352,15 +357,15 @@ class ClaudeInvestigator:
             )
             self.logger.debug(f"Exact prompt saved to: {prompt_path}")
             
-            # Execute Claude analysis via Temporal activity when in workflow context
+            # Execute Gemini analysis via Temporal activity when in workflow context
             if self.activity_wrapper.is_temporal_context():
                 # Import the activity function
-                from activities.investigate_activities import analyze_with_claude
+                from activities.investigate_activities import analyze_with_claude_context  # Function name kept for backward compatibility
                 from temporalio.common import RetryPolicy
                 from datetime import timedelta
                 
                 result = await self.activity_wrapper.execute_activity(
-                    analyze_with_claude,
+                    analyze_with_claude_context,  # Function name kept for backward compatibility, but uses Gemini internally
                     prompt_content,
                     repo_structure,
                     context_to_use,
@@ -374,7 +379,12 @@ class ClaudeInvestigator:
                 )
             else:
                 # Fallback to direct execution when not in Temporal context
-                result = self.claude_analyzer.analyze_with_context(
+                # result = self.claude_analyzer.analyze_with_context(  # DISABLED: Commented out in favor of GeminiAnalyzer
+                #     prompt_content, 
+                #     repo_structure, 
+                #     context_to_use
+                # )
+                result = self.gemini_analyzer.analyze_with_context(
                     prompt_content, 
                     repo_structure, 
                     context_to_use
@@ -501,7 +511,7 @@ async def investigate_repo(repo_location: str, api_key: Optional[str] = None, lo
     
     Args:
         repo_location: URL or path to the repository to investigate
-        api_key: Claude API key (optional, will use environment variable if not provided)
+        api_key: Google API key for Gemini (optional, will use GOOGLE_API_KEY or GEMINI_API_KEY environment variable if not provided)
         log_level: Logging level (DEBUG, INFO, WARNING, ERROR)
         repo_type: Optional repository type override ('generic', 'backend', 'frontend', 'mobile', 'infra-as-code', 'libraries')
         

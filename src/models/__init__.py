@@ -29,9 +29,10 @@ from .activities import (
     AnalyzeStructureInput,
     AnalyzeStructureOutput,
     PromptContextDict,
-    ClaudeConfigOverrides,
-    AnalyzeWithClaudeInput,
-    AnalyzeWithClaudeOutput,
+    # ClaudeConfigOverrides,  # DISABLED: Commented out in favor of GeminiConfigOverrides
+    GeminiConfigOverrides,
+    AnalyzeWithClaudeInput,  # Name kept for backward compatibility, but uses Gemini internally
+    AnalyzeWithClaudeOutput,  # Name kept for backward compatibility, but returns Gemini results
 )
 
 # Workflow models
@@ -74,9 +75,10 @@ __all__ = [
     "AnalyzeStructureInput",
     "AnalyzeStructureOutput",
     "PromptContextDict",
-    "ClaudeConfigOverrides",
-    "AnalyzeWithClaudeInput",
-    "AnalyzeWithClaudeOutput",
+    # "ClaudeConfigOverrides",  # DISABLED: Commented out in favor of GeminiConfigOverrides
+    "GeminiConfigOverrides",
+    "AnalyzeWithClaudeInput",  # Name kept for backward compatibility, but uses Gemini internally
+    "AnalyzeWithClaudeOutput",  # Name kept for backward compatibility, but returns Gemini results
     # Workflows (legacy)
     "WorkflowParams",
     "WorkflowResult",

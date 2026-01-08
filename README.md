@@ -15,7 +15,7 @@ RepoSwarm was born out of a hackathon we ran at Verbit, in which our team, compr
 
 RepoSwarm is an intelligent agentic-like engine that:
 
-- 🔍 Analyzes GitHub repositories using Claude Code SDK
+- 🔍 Analyzes GitHub repositories using Gemini AI
 - 📝 Generates standardized `.arch.md` architecture files  
 - 🔄 Runs daily via Temporal workflows on repos with new commits
 - 💾 Caches results to avoid redundant analysis
@@ -31,7 +31,7 @@ RepoSwarm runs as a Temporal workflow that automatically processes repositories 
 graph TB
     A[Your Repositories] -->|New commits detected| B[repo-swarm]
     B -->|Temporal Workflow<br/>Daily execution| C[Clone & Analyze]
-    C -->|AI Analysis<br/>using Claude| D[Generate .arch.md]
+    C -->|AI Analysis<br/>using Gemini| D[Generate .arch.md]
     D -->|Cache in DynamoDB or file system| E[Store Results]
     E -->|Auto-commit| F[Results Repository]
     F -->|Query with AI| G[Reports & Insights]
@@ -50,7 +50,7 @@ graph TB
 ### Prerequisites
 
 - Python 3.12+
-- Claude API key
+- Google API key (for Gemini AI)
 
 ### Installation
 
@@ -73,7 +73,7 @@ mise get-started
 
 This wizard will:
 - ✅ Create your `.env.local` file
-- ✅ Configure your Claude API key
+- ✅ Configure your Google API key (for Gemini AI)
 - ✅ Set up GitHub integration (optional)
 - ✅ Configure Architecture Hub repository
 - ✅ Set up git user details
@@ -84,8 +84,11 @@ This wizard will:
 # Copy local environment template
 cp env.local.example .env.local
 
-# Edit .env.local with your Claude API key
-# ANTHROPIC_API_KEY=your_key_here
+# Edit .env.local with your Google API key (for Gemini AI)
+# GOOGLE_API_KEY=your_key_here
+# or
+# GEMINI_API_KEY=your_key_here
+# DISABLED: ANTHROPIC_API_KEY=your_key_here  # Commented out in favor of GOOGLE_API_KEY
 ```
 
 **Install dependencies**:
@@ -358,7 +361,7 @@ The system uses Temporal for reliable workflow orchestration:
 3. **Type Detection**: Determine if it's backend, frontend, mobile, etc.
 4. **Structure Analysis**: Build a tree of files and directories
 5. **Prompt Selection**: Choose appropriate analysis prompts based on repo type
-6. **AI Analysis**: Send prompts + code context to Claude for analysis
+6. **AI Analysis**: Send prompts + code context to Gemini AI for analysis
 7. **Result Storage**: Save results to DynamoDB and generate markdown files
 8. **Cleanup**: Remove temporary files
 
@@ -384,10 +387,15 @@ mise monitor-temporal
 mise dev-server
 ```
 
-**Claude API Errors**
-- Verify API key: `echo $ANTHROPIC_API_KEY | head -c 10` (should show first 10 chars)
-- Check rate limits in your Anthropic dashboard
-- Ensure you're using a valid Claude model name
+**Gemini API Errors**
+- Verify API key: `echo $GOOGLE_API_KEY | head -c 10` (should show first 10 chars) or `echo $GEMINI_API_KEY | head -c 10`
+- Check rate limits in your Google AI Studio dashboard
+- Ensure you're using a valid Gemini model name
+# DISABLED: Claude API Errors section commented out
+# **Claude API Errors**
+# - Verify API key: `echo $ANTHROPIC_API_KEY | head -c 10` (should show first 10 chars)
+# - Check rate limits in your Anthropic dashboard
+# - Ensure you're using a valid Claude model name
 
 **Test Failures**
 ```bash

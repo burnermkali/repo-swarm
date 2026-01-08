@@ -1,12 +1,13 @@
 [project]
 name = "repo-swarm"
 version = "0.1.0"
-description = "Repository analysis and investigation system using Claude and Temporal"
+description = "Repository analysis and investigation system using Gemini AI and Temporal"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "temporalio>=1.15.0",
-    "anthropic>=0.18.0",
+    # "anthropic>=0.18.0",  # DISABLED: Commented out in favor of google-generativeai
+    "google-generativeai>=0.8.0",
     "gitpython>=3.1.0",
     "requests>=2.31.0",
     "boto3>=1.34.0",

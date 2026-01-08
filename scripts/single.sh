@@ -28,17 +28,52 @@ echo ""
 
 uv sync
 
+# Ensure Temporal CLI is in PATH
+export PATH="$HOME/.local/bin:$PATH"
+
+# Check if Temporal is available
+if ! command -v temporal >/dev/null 2>&1; then
+    echo "❌ Error: Temporal CLI not found in PATH"
+    echo "Installing Temporal CLI..."
+    bash install-temporal.sh
+    export PATH="$HOME/.local/bin:$PATH"
+    
+    # Verify installation
+    if ! command -v temporal >/dev/null 2>&1; then
+        echo "❌ Failed to install Temporal CLI"
+        echo "Please install it manually: bash install-temporal.sh"
+        exit 1
+    fi
+fi
+
 # Start Temporal server in background
 echo "Starting Temporal server..."
-mise run dev-server &
+temporal server start-dev > /tmp/temporal-server.log 2>&1 &
 SERVER_PID=$!
 sleep 5
 
+# Verify Temporal server is running
+if ! lsof -i :7233 >/dev/null 2>&1 && ! ss -tlnp 2>/dev/null | grep -q 7233; then
+    echo "⚠️  Warning: Temporal server may not have started properly"
+    echo "Checking logs..."
+    tail -20 /tmp/temporal-server.log 2>&1 || true
+    echo "Waiting a bit longer..."
+    sleep 3
+fi
+
 # Check if API key is set
-if [ -z "$ANTHROPIC_API_KEY" ]; then
-    echo "❌ Error: ANTHROPIC_API_KEY environment variable is not set"
-    echo "Please set your Claude API key:"
-    echo "export ANTHROPIC_API_KEY='your-api-key-here'"
+# DISABLED: ANTHROPIC_API_KEY check commented out in favor of GOOGLE_API_KEY
+# if [ -z "$ANTHROPIC_API_KEY" ]; then
+#     echo "❌ Error: ANTHROPIC_API_KEY environment variable is not set"
+#     echo "Please set your Claude API key:"
+#     echo "export ANTHROPIC_API_KEY='your-api-key-here'"
+
+if [ -z "$GOOGLE_API_KEY" ] && [ -z "$GEMINI_API_KEY" ] && [ -z "$ANTHROPIC_API_KEY" ]; then
+    echo "❌ Error: GOOGLE_API_KEY or GEMINI_API_KEY environment variable is not set"
+    echo "Please set your Google API key for Gemini:"
+    echo "export GOOGLE_API_KEY='your-api-key-here'"
+    echo "or"
+    echo "export GEMINI_API_KEY='your-api-key-here'"
     exit 1
 fi
 
@@ -59,17 +94,17 @@ if [[ "$1" == "h" ]] || [[ "$1" == "help" ]]; then
     echo "Arguments (can be used in any order):"
     echo "  force                                    Forces investigation ignoring cache"
     echo "  force-section SECTION_NAME               Force re-execution of specific section"
-    echo "  model MODEL_NAME                         Override Claude model to use"
+    echo "  model MODEL_NAME                         Override Gemini model to use"
     echo "  max-tokens NUMBER                        Override max tokens (100-100000)"
     echo "  type TYPE                                Override repository type"
     echo "  dry-run                                  Show what would be executed without running"
     echo "  h, help                                  Show this help message"
     echo ""
-    echo "Valid Claude models:"
-    echo "  claude-3-5-sonnet-20241022 (default)"
-    echo "  claude-3-opus-20240229"
-    echo "  claude-3-sonnet-20240229"
-    echo "  claude-3-haiku-20241022"
+    echo "Valid Gemini models:"
+    echo "  gemini-1.5-pro (default)"
+    echo "  gemini-1.5-flash"
+    echo "  gemini-1.5-pro-latest"
+    echo "  gemini-pro"
     echo ""
     echo "Valid repository types:"
     echo "  generic, backend, frontend, mobile, infra-as-code, libraries"
@@ -81,7 +116,7 @@ if [[ "$1" == "h" ]] || [[ "$1" == "help" ]]; then
     echo "  mise single is-odd force                # Force investigation of is-odd"
     echo "  mise single force                             # Force investigation of default (is-odd)"
     echo "  mise single force-section monitoring          # Force only monitoring section"
-    echo "  mise single model claude-3-haiku-20241022     # Use default repo with different model"
+    echo "  mise single model gemini-1.5-flash     # Use default repo with different model"
     echo "  mise single is-odd type libraries max-tokens 5000"
     echo ""
     kill $SERVER_PID 2>/dev/null
@@ -105,7 +140,8 @@ echo "Repository: $REPO_ARG"
 # Parse remaining arguments for configuration overrides
 FORCE_FLAG=""
 FORCE_SECTION=""
-CLAUDE_MODEL=""
+# CLAUDE_MODEL=""  # DISABLED: Commented out in favor of GEMINI_MODEL
+GEMINI_MODEL=""
 MAX_TOKENS=""
 REPO_TYPE=""
 DRY_RUN=false
@@ -127,7 +163,8 @@ for arg in $ARGS_TO_PROCESS; do
             ;;
         model)
             # Next argument should be the model name
-            CLAUDE_MODEL_NEXT=true
+            # CLAUDE_MODEL_NEXT=true  # DISABLED
+            GEMINI_MODEL_NEXT=true
             ;;
         max-tokens)
             # Next argument should be the max tokens value
@@ -143,10 +180,14 @@ for arg in $ARGS_TO_PROCESS; do
                 FORCE_SECTION="--force-section=$arg"
                 echo "🔧 Force section override: $arg"
                 FORCE_SECTION_NEXT=false
-            elif [ "$CLAUDE_MODEL_NEXT" = true ]; then
-                CLAUDE_MODEL="--claude-model=$arg"
-                echo "🤖 Using Claude model: $arg"
-                CLAUDE_MODEL_NEXT=false
+            # elif [ "$CLAUDE_MODEL_NEXT" = true ]; then  # DISABLED
+            #     CLAUDE_MODEL="--claude-model=$arg"
+            #     echo "🤖 Using Claude model: $arg"
+            #     CLAUDE_MODEL_NEXT=false
+            elif [ "$GEMINI_MODEL_NEXT" = true ]; then
+                GEMINI_MODEL="--gemini-model=$arg"
+                echo "🤖 Using Gemini model: $arg"
+                GEMINI_MODEL_NEXT=false
             elif [ "$MAX_TOKENS_NEXT" = true ]; then
                 # Validate max tokens
                 if ! [[ "$arg" =~ ^[0-9]+$ ]] || [ "$arg" -lt 100 ] || [ "$arg" -gt 100000 ]; then
@@ -180,7 +221,8 @@ WORKER_PID=$!
 sleep 3
 
 # Prepare the command
-CMD="cd src && python -m client investigate-single \"$REPO_ARG\" $FORCE_FLAG $FORCE_SECTION $CLAUDE_MODEL $MAX_TOKENS $REPO_TYPE"
+# CMD="cd src && python -m client investigate-single \"$REPO_ARG\" $FORCE_FLAG $FORCE_SECTION $CLAUDE_MODEL $MAX_TOKENS $REPO_TYPE"  # DISABLED
+CMD="cd src && python -m client investigate-single \"$REPO_ARG\" $FORCE_FLAG $FORCE_SECTION $GEMINI_MODEL $MAX_TOKENS $REPO_TYPE"
 
 if [ "$DRY_RUN" = true ]; then
     echo ""
@@ -191,7 +233,8 @@ if [ "$DRY_RUN" = true ]; then
     echo "   Repository: $REPO_ARG"
     [ -n "$FORCE_FLAG" ] && echo "   Force: enabled"
     [ -n "$FORCE_SECTION" ] && echo "   Force section: ${FORCE_SECTION#--force-section=}"
-    [ -n "$CLAUDE_MODEL" ] && echo "   Model override: ${CLAUDE_MODEL#--claude-model=}"
+    # [ -n "$CLAUDE_MODEL" ] && echo "   Model override: ${CLAUDE_MODEL#--claude-model=}"  # DISABLED
+    [ -n "$GEMINI_MODEL" ] && echo "   Model override: ${GEMINI_MODEL#--gemini-model=}"
     [ -n "$MAX_TOKENS" ] && echo "   Max tokens override: ${MAX_TOKENS#--max-tokens=}"
     [ -n "$REPO_TYPE" ] && echo "   Repository type override: ${REPO_TYPE#--type=}"
 else
@@ -200,7 +243,8 @@ else
     echo "   Repository: $REPO_ARG"
     [ -n "$FORCE_FLAG" ] && echo "   Force: enabled"
     [ -n "$FORCE_SECTION" ] && echo "   Force section: ${FORCE_SECTION#--force-section=}"
-    [ -n "$CLAUDE_MODEL" ] && echo "   Model: ${CLAUDE_MODEL#--claude-model=}"
+    # [ -n "$CLAUDE_MODEL" ] && echo "   Model: ${CLAUDE_MODEL#--claude-model=}"  # DISABLED
+    [ -n "$GEMINI_MODEL" ] && echo "   Model: ${GEMINI_MODEL#--gemini-model=}"
     [ -n "$MAX_TOKENS" ] && echo "   Max tokens: ${MAX_TOKENS#--max-tokens=}"
     [ -n "$REPO_TYPE" ] && echo "   Repository type: ${REPO_TYPE#--type=}"
     echo ""

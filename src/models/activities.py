@@ -164,24 +164,53 @@ class PromptContextDict(BaseModel):
         return v
 
 
-class ClaudeConfigOverrides(BaseModel):
-    """Configuration overrides for Claude API calls."""
-    claude_model: Optional[str] = Field(None, description="Claude model to use (e.g., claude-3-sonnet-20240229)")
-    max_tokens: Optional[int] = Field(None, ge=1, le=200000, description="Maximum tokens for Claude response")
-    temperature: Optional[float] = Field(None, ge=0.0, le=1.0, description="Temperature for Claude response")
+# DISABLED: ClaudeConfigOverrides commented out in favor of GeminiConfigOverrides
+# class ClaudeConfigOverrides(BaseModel):
+#     """Configuration overrides for Claude API calls."""
+#     claude_model: Optional[str] = Field(None, description="Claude model to use (e.g., claude-3-sonnet-20240229)")
+#     max_tokens: Optional[int] = Field(None, ge=1, le=200000, description="Maximum tokens for Claude response")
+#     temperature: Optional[float] = Field(None, ge=0.0, le=1.0, description="Temperature for Claude response")
+#     
+#     @validator('claude_model')
+#     def validate_claude_model(cls, v):
+#         """Ensure Claude model is valid if provided."""
+#         if v is not None and (not v or not v.strip()):
+#             raise ValueError("Claude model must not be empty if provided")
+#         return v.strip() if v else v
+
+
+class GeminiConfigOverrides(BaseModel):
+    """Configuration overrides for Gemini API calls."""
+    gemini_model: Optional[str] = Field(None, description="Gemini model to use (e.g., gemini-1.5-pro)")
+    # Support claude_model for backward compatibility (will be mapped to gemini_model)
+    claude_model: Optional[str] = Field(None, description="DEPRECATED: Use gemini_model instead. Kept for backward compatibility.")
+    max_tokens: Optional[int] = Field(None, ge=1, le=200000, description="Maximum tokens for Gemini response")
+    temperature: Optional[float] = Field(None, ge=0.0, le=1.0, description="Temperature for Gemini response")
+    
+    @validator('gemini_model')
+    def validate_gemini_model(cls, v):
+        """Ensure Gemini model is valid if provided."""
+        if v is not None and (not v or not v.strip()):
+            raise ValueError("Gemini model must not be empty if provided")
+        return v.strip() if v else v
     
     @validator('claude_model')
     def validate_claude_model(cls, v):
-        """Ensure Claude model is valid if provided."""
+        """Ensure Claude model is valid if provided (for backward compatibility)."""
         if v is not None and (not v or not v.strip()):
             raise ValueError("Claude model must not be empty if provided")
         return v.strip() if v else v
 
 
+# DISABLED: AnalyzeWithClaudeInput commented out but kept for backward compatibility
+# The class name is kept but now uses GeminiConfigOverrides internally
 class AnalyzeWithClaudeInput(BaseModel):
-    """Input parameters for analyze_with_claude_context activity."""
+    """Input parameters for analyze_with_claude_context activity.
+    NOTE: Function name kept for backward compatibility, but now uses Gemini instead of Claude.
+    """
     context_dict: PromptContextDict = Field(..., description="Dictionary representation of PromptContext")
-    config_overrides: Optional[ClaudeConfigOverrides] = Field(None, description="Optional configuration overrides for Claude API")
+    # config_overrides: Optional[ClaudeConfigOverrides] = Field(None, description="Optional configuration overrides for Claude API")  # DISABLED
+    config_overrides: Optional[GeminiConfigOverrides] = Field(None, description="Optional configuration overrides for Gemini API")
     latest_commit: Optional[str] = Field(None, description="Current commit SHA for cache checking")
     
     @validator('latest_commit')
@@ -195,8 +224,12 @@ class AnalyzeWithClaudeInput(BaseModel):
         return v.strip() if v else v
 
 
+# DISABLED: AnalyzeWithClaudeOutput commented out but kept for backward compatibility
+# The class name is kept but now returns Gemini results
 class AnalyzeWithClaudeOutput(BaseModel):
-    """Output from analyze_with_claude_context activity."""
+    """Output from analyze_with_claude_context activity.
+    NOTE: Function name kept for backward compatibility, but now returns Gemini results.
+    """
     status: str = Field(..., description="Status of the analysis (success/error)")
     context: PromptContextDict = Field(..., description="Updated context dictionary with result reference")
     result_length: int = Field(..., ge=0, description="Length of the analysis result in characters")
